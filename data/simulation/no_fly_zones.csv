@@ -1,0 +1,4 @@
+zone_id,x_km,y_km,radius_km,type
+NF1,10,10,1.5,airport-proxy
+NF2,4,15,1.0,hospital-proxy
+NF3,16,6,1.0,school-proxy
