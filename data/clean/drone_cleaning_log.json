@@ -1,0 +1,22 @@
+{
+  "raw_param_rows": 209,
+  "raw_sample_rows": 257896,
+  "raw_flights": 209,
+  "param_altitude_non_numeric": 2,
+  "flights_summarised": 209,
+  "dropped_incomplete_or_bad": 13,
+  "outliers_flagged": 2,
+  "flights_final": 194,
+  "vtol_param_rows": 75,
+  "model": {
+    "target": "energy_wh_per_km",
+    "intercept": 44.01402442427589,
+    "speed_ms": -2.2249357272380395,
+    "payload_kg": 17.358715149110985,
+    "altitude_m": 0.2289329482063698,
+    "r2": 0.9002177155214592,
+    "n": 182,
+    "note": "Linear fit on route R1 flights; descriptive, for simulation input only"
+  },
+  "sample_rows_after_clean": 257896
+}
