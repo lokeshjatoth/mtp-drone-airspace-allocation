@@ -1,0 +1,590 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{tgtermes}
+\usepackage[margin=1in]{geometry}
+\usepackage{graphicx,amsmath,amssymb,array,url}
+\linespread{1.36}\setlength{\parindent}{1.5em}\setlength{\parskip}{0.2em}
+\renewcommand{\arraystretch}{1.15}
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}{16pt}{8pt}{\normalfont\Large\bfseries}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}{10pt}{4pt}{\normalfont\large\bfseries}}
+\makeatother
+\newcommand{\ttl}{Dynamic Multi-Lane 3D Airspace Allocation for\\ Energy-Efficient Drone-Based Last-Mile Delivery\\ with Multicontroller Handover}
+\newcommand{\ttlflat}{Dynamic Multi-Lane 3D Airspace Allocation for Energy-Efficient Drone-Based Last-Mile Delivery with Multicontroller Handover}
+\begin{document}
+\pagenumbering{gobble}
+\begin{center}
+\vspace*{0.3cm}
+{\LARGE\bfseries \ttl\par}
+\vspace{1.2cm}
+{\Large\bfseries REPORT\par}
+\vspace{0.8cm}
+{\bfseries IPG - MBA\par}
+\vspace{0.7cm}
+{\small by\par}
+\vspace{0.4cm}
+{\large\bfseries Jatoth Lokesh\par}
+{\large 2022IMG-026\par}
+\vspace{0.5cm}
+{\small Under the supervision of\par}
+\vspace{0.3cm}
+{\large\bfseries Dr. Vinay Singh\par}
+\vspace{1.3cm}
+\includegraphics[height=3.4cm]{../figures/logo-000.png}\par
+\vspace{0.6cm}
+{\large\bfseries Department of Management Studies\par}
+\vspace{0.4cm}
+{\large\bfseries ABV - INDIAN INSTITUTE OF INFORMATION\\TECHNOLOGY AND MANAGEMENT\par}
+\vspace{0.4cm}
+{\large\bfseries GWALIOR - 474015\par}
+\vspace{0.4cm}
+{\large Academic Year 2026--2027\par}
+\end{center}
+\newpage
+\begin{center}\vspace*{1.2cm}{\Large\bfseries SUPERVISOR APPROVAL}\end{center}
+\vspace{1cm}
+\noindent\hspace{1.5em}This project report titled
+
+\vspace{0.6cm}
+\begin{center}{\bfseries\itshape \ttlflat}\end{center}
+\vspace{0.6cm}
+\noindent\hspace{1.5em}is submitted by \textbf{Jatoth Lokesh (2022IMG-026)} in fulfillment of the requirements of the MTP, Department of Management Studies, ABV--Indian Institute of Information Technology and Management, Gwalior.
+
+\vspace{0.6cm}
+\noindent\hspace{1.5em}The report has been reviewed and is approved for further research work.
+
+\vspace{4.5cm}
+\hfill\begin{minipage}{7cm}
+\rule{5cm}{0.4pt}\\[2pt]
+\textbf{Dr. Vinay Singh}\\ Project Supervisor\\ Department of Management Studies\\ ABV--IIITM Gwalior\\[6pt] Date: \rule{2.5cm}{0.4pt}
+\end{minipage}
+\newpage
+\pagenumbering{roman}
+\setcounter{page}{1}
+\section*{Abstract}
+\addcontentsline{toc}{section}{Abstract}
+Last-mile delivery is the most costly and least organised part of the supply chain. One reviewed study reports that it can account for about 53\% of total shipping cost \cite{pour}. Drones offer a fast, road-free way to move light parcels, and they could cut delay and cost for urgent orders. But the benefit disappears if hundreds of drones share the same sky without rules. Detours add flight time and drain batteries, and the business case weakens.
+
+This report treats airspace as a managed asset, in the same way a company treats a road network or a warehouse. The proposed framework opens several lanes, altitude layers and time slots for drone traffic, assigns each delivery to a safe lane, and hands each drone from one regional controller to the next as it crosses a controller boundary. Every route is checked against safe separation, no-fly zones, battery limits and delivery deadlines. The goal is to lower distance, time and energy together.
+
+The first version of the report built the idea from eight peer-reviewed papers. This version adds the first stage of practical work: finding public data, cleaning it, and preparing it for simulation. Four public sources were used: two flight-test datasets from Carnegie Mellon University that record how much battery a delivery drone uses \cite{cmu1,cmu2}, a logistics trip dataset from Delhivery for demand timing and trip distance \cite{dlv}, and the OpenFlights airport list for no-fly zones \cite{of}. The sources, the cleaning steps and the cleaned outputs are described in Chapters 5 to 7. From the drone data, a simple energy model was fitted (R$^2$ = 0.90). From the logistics data, 5,434 short delivery legs were identified as drone-eligible and turned into three ready-to-run request sets of 200, 1,000 and 3,000 deliveries.
+
+No performance results are claimed. The simulation itself is the next stage; this report ends with its inputs ready and its limits stated.
+
+\medskip\noindent\textbf{Keywords:} last-mile delivery; drone logistics; airspace allocation; energy efficiency; controller handover; data cleaning; simulation; no-fly zones; sustainable logistics.
+\newpage
+\tableofcontents
+\newpage
+\listoffigures
+\addcontentsline{toc}{section}{List of Figures}
+\listoftables
+\addcontentsline{toc}{section}{List of Tables}
+\newpage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+\section{Introduction}
+\subsection{Background}
+Last-mile delivery is the final move of a parcel from a warehouse or hub to the customer. The distance is short, but the work is hard to organise. Orders are scattered, parcels are small, delivery windows overlap and roads are crowded. Pourmohammadreza et al. review 257 studies and report that this last stage can make up about 53\% of total shipping cost \cite{pour}. Faster delivery promises, such as same-day and next-day, push that cost higher.
+
+Road delivery works well for heavy loads, but it suffers from traffic, parking limits, driver shortage and emissions. Alshmlani et al. describe a shift toward drones, ground robots, lockers and mixed networks, and conclude that no single technology fits every case \cite{alsh}.
+
+\subsection{Why Drone-Based Delivery?}
+A drone does not follow roads. It can fly straight over traffic and reach remote places. Reviews name medicine, food, remote deliveries and emergencies as the best fits \cite{alsh,singh}. The same freedom creates a new management problem: the sky becomes a shared network. Roads have lanes, signs and signals. A large drone fleet needs an equal set of rules for three-dimensional airspace.
+
+\subsection{Research Problem}
+The central question of this report is:
+
+\begin{quote}\itshape How can a large fleet of delivery drones be given safe, low-energy routes in shared three-dimensional airspace, while meeting battery, no-fly, airspace and delivery-time limits, and while flights pass smoothly from one controller to the next?\end{quote}
+
+Take a simple case. One drone flies from Jaipur toward Delhi and another flies the opposite way. If both pick the same corridor, height and time, they conflict. With hundreds of drones, conflicts multiply. A fix that makes every drone take a long detour avoids collisions but wastes energy and time, and raises the cost per parcel.
+
+The idea is to expand the airspace the way a city widens a road: add lanes, add altitude layers and space out departure times. In a large service area one controller cannot manage all flights. The area is split into sectors, each with its own controller, so a drone must be handed over safely at each border.
+
+\subsection{Research Objectives}
+\begin{enumerate}
+\item Identify the main bottlenecks of last-mile and drone delivery.
+\item Gather evidence on payload, battery, routing, regulation, risk, noise and cybersecurity.
+\item Set up the multi-drone routing problem as a decision problem with clear limits.
+\item Propose a multi-lane, multi-altitude airspace allocation model with controller handover.
+\item Find public data that can feed the model, and record its source.
+\item Clean the data and make it ready for simulation.
+\item Define a fair simulation test without inventing results.
+\end{enumerate}
+
+\subsection{Scope and Progress to Date}
+The report began as a design built from eight supplied papers. In this stage, the work moves from design to data. The report covers the model design (Chapters 2 to 4) and the data work (Chapters 5 to 7). Chapter 8 sets out the plan for simulation. The algorithm has not been run on a live fleet, and no claim is made about its performance until the simulation is complete. All data files and scripts are kept in a project repository so the work can be repeated.
+
+\section{Literature Review and Evidence Base}
+\subsection{Structure of the Literature}
+The eight core papers cover separate parts of the problem. Dudek and Kaśkosz study drone routing in multi-floor industrial buildings \cite{dudek}. Gao et al. study multi-layer urban air traffic with noise, energy and fairness goals \cite{gao}. Pourmohammadreza et al. review alternative delivery locations \cite{pour}. Abdallah et al. review drone propulsion and energy \cite{abd}. Kumbhani et al. build a fuzzy risk framework \cite{kumb}. Chiaradonna et al. model cyber-risk loss \cite{chia}. Singh et al. review healthcare drone logistics and regulation \cite{singh}. Alshmlani et al. review recent last-mile innovation \cite{alsh}.
+
+\subsection{Cost and Structural Inefficiency}
+The 53\% cost share \cite{pour} means a technology that looks efficient can still fail commercially if it adds energy, infrastructure or coordination cost. Alternative delivery points, such as lockers, show a general rule used in this report: improve the whole network, not one vehicle.
+
+\subsection{Routing and Collision Constraints}
+Dudek and Kaśkosz use a yes/no variable for each drone move and include limits on flight time, speed, range and spatial safety \cite{dudek}. This shows that collision avoidance can be written as a constraint, not left to reactive moves. Chu et al. add trajectory planning to a truck-drone model and find that it prevents collisions while keeping the cost advantage over trucks alone in their tests \cite{chu}. Kuo combines genetic search with reinforcement learning for collision avoidance and treats battery and payload alongside safety \cite{kuo}.
+
+\subsection{Urban Air Traffic Management}
+Gao et al. model 292 census tracts, three altitudes, 19 vertiports, 270 links and 62 origin-destination pairs. Their model weighs demand, noise, energy and fairness together \cite{gao}. Two lessons follow. Altitude layers can be a design choice, and the best allocation is not always the shortest path.
+
+\subsection{Energy and Battery Evidence}
+Li-ion batteries store about 100--265 Wh/kg, far below fuel cells, and wind, temperature and payload change energy use \cite{abd}. Energy therefore cannot be a flat number per kilometre. A life-cycle study in Hangzhou found that drone delivery had the highest carbon emissions among the modes compared, because of energy use in operation, while a drone-plus-electric-vehicle mix was the cheapest \cite{yang}. A drone is not automatically green. Chapter 6 uses real flight data to test how energy changes with speed, payload and height.
+
+\subsection{Risk, Regulation and Public Acceptance}
+Kumbhani et al. rank strict regulation and safety standards first among mitigation actions (score 0.8985), then public awareness (0.7909) and workforce training (0.7752) \cite{kumb}. India's Drone Rules 2021 use green, yellow and red zones, so geography is an input to route planning \cite{dgca}. The FAA allows package carriage under Part 107 with conditions \cite{faa}. Singh et al. list recurring barriers: battery endurance, payload, weather, cold chain, approval for flights beyond visual line of sight, privacy and liability \cite{singh}.
+
+\subsection{Cybersecurity and Fleet Size}
+Chiaradonna et al. show that the way drones are networked changes how a cyber attack spreads, and report an expected property loss of US\$34,962 in their model \cite{chia}. Fleet size therefore changes both traffic complexity and security exposure.
+
+\section{Bottlenecks in Drone-Based Last-Mile Delivery}
+\subsection{Eight Linked Bottlenecks}
+The literature groups the problem into eight linked areas: (1) cost and operating inefficiency; (2) congestion and environmental effects; (3) drone battery, payload and endurance; (4) noise and community fairness; (5) ground infrastructure; (6) rules, geography and airspace limits; (7) cybersecurity and privacy; (8) public trust and workforce readiness.
+
+\begin{figure}[!htbp]\centering
+\fbox{\begin{minipage}{0.9\textwidth}\centering\small\vspace{4pt}
+\begin{tabular}{ccc}
+Cost and operations & Battery, payload, energy & Airspace and rules\\[4pt]
+Noise, privacy, trust & Multi-drone traffic & Cybersecurity\\
+\end{tabular}\\[6pt]
+$\downarrow$\\ \textbf{Integrated last-mile delivery system}\vspace{4pt}
+\end{minipage}}
+\caption{The linked bottlenecks of drone-based last-mile delivery.}
+\end{figure}
+
+\subsection{Battery, Payload and Airspace}
+A safe detour is not acceptable if it uses the energy reserved for return or an emergency landing. So collision avoidance must be energy-aware. Multirotor delivery drones carry about 2--5 kg \cite{alsh}, which suits urgent, light and high-value parcels, not every order. Airspace is not an empty plane: airports, military sites and protected areas are closed, so no-fly zones are removed from the route graph before optimisation.
+
+\subsection{Fleet Congestion, Noise and Security}
+With few drones, simple conflict rules are enough. With hundreds, local fixes cascade. If all drones dodge to the same side, the new path becomes crowded. The remedy is to give traffic structured capacity: lanes and layers prepared in advance. Noise matters too, since a shortest route that overflies one neighbourhood again and again is unfair \cite{gao}. Secure links, signed telemetry and a safe fallback when contact is lost are needed from the start \cite{chia,singh}.
+
+\subsection{Selected Evidence}
+Table~\ref{tab:evid} lists values treated as ranges to test, not universal facts.
+\begin{table}[!htbp]\centering\small
+\begin{tabular}{|p{4.2cm}|p{3.4cm}|p{5.6cm}|}\hline
+\textbf{Evidence} & \textbf{Reported value} & \textbf{Use in this project}\\\hline
+Last-mile share of shipping cost & about 53\% \cite{pour} & Shows the cost pressure\\\hline
+Typical light drone payload & 2--5 kg \cite{alsh} & Defines the parcel class\\\hline
+Li-ion specific energy & 100--265 Wh/kg \cite{abd} & Sets battery-reserve rules\\\hline
+Green-zone height limit in India & up to 120 m \cite{dgca} & Caps the top altitude layer\\\hline
+UAM case study & 3 altitudes, 19 vertiports, 62 OD pairs \cite{gao} & Shows layers can be modelled\\\hline
+Top-ranked mitigation & regulation, score 0.8985 \cite{kumb} & Makes compliance a hard rule\\\hline
+Health-care evidence corpus & 54 studies \cite{singh} & Cross-domain readiness evidence\\\hline
+\end{tabular}
+\caption{Selected evidence from the literature.}\label{tab:evid}
+\end{table}
+
+\subsection{Propulsion Trade-Offs}
+Battery-electric power responds fast and suits small drones, but limits range. Fuel cells store more energy but respond slowly, which points to hybrid designs \cite{abd}. Goodchild and Toy find small drones can use less energy and emit less carbon than vans in many cases, but results depend on warehouse energy and the electricity mix \cite{good}. Brown and Bushuev reach a similar view: the best mode depends on temperature, radius, grid carbon and customer density \cite{brown}.
+
+\subsection{What This Means for the Project}
+Distance alone cannot decide routes. A 53\% cost share creates pressure; battery and payload limit feasible flights; air traffic can be modelled as a network; and rules, trust and security decide adoption. The model must therefore combine routing, lane allocation, energy and governance.
+
+\section{Proposed Delivery Model}
+\subsection{The Expandable Aerial Road}
+The core idea treats airspace as a road that can be widened. With few drones, one corridor is enough. As demand grows, the operator opens parallel corridors, extra altitude layers and separate departure slots. Opposite flows are kept apart by direction or height. A drone does not dodge at random; it picks a safe lane, height or time slot based on current traffic.
+
+\begin{figure}[!htbp]\centering
+\fbox{\begin{minipage}{0.88\textwidth}\centering\small\vspace{4pt}
+Corridor 3 (express) \hrulefill\ $\rightarrow$\\[3pt]
+Corridor 2 \hrulefill\ $\rightarrow$\\[3pt]
+Corridor 1 \hrulefill\ $\rightarrow$\\[3pt]
+Return flow $\leftarrow$ \hrulefill\\[4pt]
+\textbf{Origin hub} \hfill \textbf{Destination}\vspace{4pt}
+\end{minipage}}
+\caption{The expandable aerial road with parallel corridors.}
+\end{figure}
+
+\subsection{Network, Fleet and Demand}
+Airspace is a directed graph $G=(V,E,L)$ with nodes $V$, movement links $E$ and altitude layers $L$. Each link carries distance, flight time, energy cost, congestion and legal status. Links through no-fly zones are marked infeasible. The fleet is $D=\{1,\dots,N\}$ and the requests are $R=\{1,\dots,M\}$. Each request has an origin $o_r$, destination $d_r$, payload $q_r$, release time and deadline. Each drone has a payload limit $Q_i$, available energy $B_i$ and a reserve.
+
+\subsection{Candidate Routes and Conflicts}
+For each request the system builds candidate routes: the shortest path, a parallel corridor, a higher or lower layer, a controlled sideways waypoint or a changed departure time. Random variation may suggest extra candidates, but every candidate must pass fixed checks. Two drones conflict if $\lVert p_i(t)-p_j(t)\rVert < d_{min}$ at any time. Conflicts come in three kinds: same corridor, head-on, and crossing. When a conflict is found, the options are left, right, up, down, delay or reroute. Options that break any rule are dropped, and the cheapest remaining option is chosen.
+
+\subsection{Mathematical Formulation}
+Let $x_{i,r,p,\ell}=1$ if drone $i$ serves request $r$ on path $p$ at layer $\ell$. The cost to minimise is
+\[\min Z=\alpha D+\beta T+\gamma E+\delta C+\eta N,\]
+where $D$ is distance, $T$ time or delay, $E$ energy, $C$ a congestion penalty, $N$ an optional noise penalty and $\alpha,\dots,\eta$ are policy weights. The main constraints are:
+\begin{align*}
+&\textstyle\sum_{i,p,\ell}x_{i,r,p,\ell}=1\ \ \forall r &&\text{(each request served once)}\\
+&q_r\le Q_i &&\text{(payload)}\\
+&\textstyle\sum e_{i,p}x_{i,r,p,\ell}+E^{res}_i\le B_i &&\text{(battery with reserve)}\\
+&NFZ_p\,x_{i,r,p,\ell}=0 &&\text{(no-fly)}\\
+&s_{i,r}+T_{i,r,p}\le t^{max}_r &&\text{(deadline)}\\
+&\lVert p_i(t)-p_j(t)\rVert\ge d_{min},\ |z_i-z_j|\ge h_{min} &&\text{(separation)}
+\end{align*}
+The energy of a path is $e_{i,p}=e_0d_p+e_qq_rd_p+e_h\Delta h_p+e_wW_p$. Chapter 6 supplies real estimates for these coefficients from flight tests.
+
+\subsection{Multicontroller Handover}
+A real service area is too large for one controller. The model splits the area into sectors, each run by one controller with a limit on drones at one time. Each sector has a handover buffer along its border. When a drone enters the buffer, three steps happen: the next controller checks it has room and the lanes at the border are free; the drone's route and reserved lane are passed on; and the old controller releases the drone only after the new one confirms. If the next controller cannot accept, the drone is delayed or sent to another lane. This adds two measures to the objective: handover delay and handover failures. In the first data set, four controllers and a 300 m buffer are used (Chapter 7).
+
+\subsection{Reading the Model as a Business Decision}
+The model answers a management question: which set of routes and schedules gives the lowest total cost while every drone stays within its limits? This lets a manager test fleet size, lane count, controller count and battery reserve before spending money.
+
+\section{Data Collection and Sources}
+\subsection{What the Project Needed}
+The model needs four kinds of data: how much energy a delivery drone uses; how many deliveries come and when; how long delivery legs are; and where flying is not allowed. No single public dataset offers all four, and no public data exists for a multi-lane drone fleet. So the project uses four real sources, each for what it can honestly support, and builds the missing links with clear, documented assumptions.
+
+\subsection{Search and Selection}
+Candidate datasets were checked on four points: is the data real and measured; is its source and licence clear; does it match a variable in the model; and can the files be downloaded and read. Sources that failed any test were dropped. Two other sources were found and kept for later: the Amazon Last Mile Routing Challenge data (road routes with stop sequences, open on the AWS Open Data registry) and other Delhivery-based sets on Kaggle.
+
+\subsection{Datasets Used}
+\begin{table}[!htbp]\centering\scriptsize
+\begin{tabular}{|p{2.2cm}|p{3.4cm}|p{2.4cm}|p{4.7cm}|}\hline
+\textbf{Dataset} & \textbf{Source and licence} & \textbf{Size} & \textbf{Used for}\\\hline
+D1. Quadcopter delivery flights (DJI Matrice 100) & Carnegie Mellon University, Kilthub, DOI 10.1184/R1/12683453.v1; CC BY 4.0 & 209 flights, 257,896 sensor rows & Energy per km versus speed, payload and altitude\\\hline
+D2. VTOL delivery flights & Carnegie Mellon University, Kilthub, DOI 10.1184/R1/21997787.v3; CC BY 4.0 & 75 flight settings (parameter table) & Longer-range drone settings; kept for later calibration\\\hline
+D3. Delhivery trips & Delhivery trip data published on Kaggle (nayanack/delhivery); copy used from a public GitHub mirror & 144,867 rows, 14,817 trips & Delivery leg distance, time of day, delay versus planned time\\\hline
+D4. Airports & OpenFlights airport database (openflights.org) & 7,698 airports worldwide & No-fly zones around Indian airports\\\hline
+\end{tabular}
+\caption{Datasets collected, with source and purpose.}\label{tab:data}
+\end{table}
+
+\subsection{D1 and D2: Drone Flight Tests}
+The Carnegie Mellon team flew a DJI Matrice 100 quadcopter on a fixed pattern with payloads of 0, 250 and 500 g, cruise heights of 25, 50, 75 and 100 m, and speeds of 4, 6, 8, 10 and 12 m/s \cite{cmu1,cmu3}. The files record battery voltage and current, position, speed, wind and more, many times per second. The dataset is described in Scientific Data \cite{cmu3} and is open under CC BY 4.0. The VTOL set (a fixed-wing aircraft that lifts off like a helicopter) uses payloads of 0, 400 and 800 g, heights of 50 and 100 m and speeds of 18 and 22 m/s \cite{cmu2}; the flight-parameter table was kept for later calibration.
+
+\subsection{D3: Delhivery Trips}
+Delhivery is a large Indian logistics firm. The dataset holds trip legs between its hubs, with the trip time and the planned time from the OSRM road engine. It covers trips created from 12 September to 3 October 2018, and 32 states and union territories. It has no map coordinates, so it supports distance, timing and delay patterns, not exact locations. One caution: the copy used is a mirror of the Kaggle data, and the mirror's own licence was not confirmed. The repository points to the original source and the raw file is not republished.
+
+\subsection{D4: Airports as No-Fly Zones}
+OpenFlights lists airports with latitude, longitude and altitude. After filtering to India and keeping airports with a three-letter airline code, 121 airports remain. Each gets a 5 km buffer as a stand-in for restricted airspace. This 5 km figure is an assumption for the model, not a legal rule; real zones must come from the Digital Sky maps \cite{dgca}.
+
+\subsection{What the Sources Cannot Tell Us}
+Table~\ref{tab:gaps} sets out the gaps so the limits are clear from the start.
+\begin{table}[!htbp]\centering\small
+\begin{tabular}{|p{4cm}|p{8.8cm}|}\hline
+\textbf{Gap} & \textbf{How it is handled}\\\hline
+No public multi-drone traffic data & Traffic is simulated; requests are built from real timing and distances\\\hline
+Delhivery has no coordinates & Hubs and sector grid are synthetic and labelled so\\\hline
+Drone tests are short (about 0.5 km) & Energy per km is applied to longer legs as an extrapolation, flagged in the config\\\hline
+Airport buffer is not a legal zone & 5 km is an assumption; synthetic city zones are also added\\\hline
+\end{tabular}
+\caption{Known gaps and how they are handled.}\label{tab:gaps}
+\end{table}
+
+\section{Data Cleaning and Preparation}
+\subsection{Approach}
+Each dataset was cleaned by a script, in a fixed order: read the raw file; remove duplicates; fix types and dates; handle missing values; remove impossible values; summarise to the level the model needs; and write a log of what was removed. Raw files are never edited. Every count below comes from the log written by the scripts.
+
+\subsection{Drone Flight Data (D1)}
+The raw file holds 257,896 sensor rows from 209 flights. There were no duplicate rows and no missing sensor values. Two flights had a non-numeric altitude label in the parameter table and were converted with a numeric check. For each flight the script sorted rows by time and calculated:
+\begin{itemize}
+\item power = battery voltage $\times$ current, in watts;
+\item energy = power added up over time (trapezoid rule), in watt-hours;
+\item distance flown, from the GPS track with the haversine formula;
+\item duration, mean wind and the largest gap between readings.
+\end{itemize}
+Thirteen flights were dropped as incomplete or bad: very short tracks, distance below 50 m, or a reading gap above 10 seconds. Of the 196 flights left, 2 were flagged as outliers by a strict rule (energy per km more than three inter-quartile ranges away from other flights with the same settings), leaving 194 clean flights. The cleaned table has one row per flight with energy, distance, duration, wind and the test settings.
+
+\subsection{What the Cleaned Drone Data Shows}
+Average energy per flight was 21.2 Wh over about 190 seconds. Table~\ref{tab:energy} shows how energy per km changes with each setting.
+\begin{table}[!htbp]\centering\small
+\begin{tabular}{|l|c|c|c|c|c|}\hline
+\textbf{Payload (g)} & 0 & 250 & 500 & 750 & \\\hline
+Mean Wh/km & 40.7 & 44.8 & 49.2 & 55.1 & \\\hline
+\textbf{Speed (m/s)} & 4 & 6 & 8 & 10 & 12\\\hline
+Mean Wh/km & 57.4 & 47.0 & 41.8 & 39.3 & 38.9\\\hline
+\textbf{Altitude (m)} & 25 & 50 & 75 & 100 & \\\hline
+Mean Wh/km & 37.4 & 42.3 & 47.9 & 53.2 & \\\hline
+\end{tabular}
+\caption{Mean energy per km by setting (clean data, main route R1; averages of setting-level means).}\label{tab:energy}
+\end{table}
+Three points matter for management. More payload costs more energy, about 5 Wh/km for each extra 250 g. Flying slower costs more per km because the drone spends longer in the air, and the gain flattens above 10 m/s. Flying higher costs more energy, about 5 Wh/km for each 25 m of extra height. This last point matters for lane design: upper lanes are not free.
+
+\begin{figure}[!htbp]\centering\includegraphics[width=\textwidth]{../figures/fig_energy.pdf}
+\caption{Energy per km against speed, altitude and payload (cleaned data).}\end{figure}
+
+\subsection{Fitted Energy Model}
+A linear model was fitted on the 182 clean flights of the main route:
+\[\text{Wh/km}=44.01-2.22\,v+17.36\,q+0.229\,h,\]
+where $v$ is speed in m/s, $q$ payload in kg and $h$ cruise height in m. The fit explains 90\% of the variation (R$^2$=0.90). This is a descriptive tool for the simulation, not a design specification. It was fitted on 0--0.75 kg loads, 25--100 m heights and short flights, so applying it to longer legs is an extrapolation.
+
+\subsection{Delhivery Trip Data (D3)}
+The raw file has 144,867 rows from 14,817 trips. There were no duplicate rows. Source name was missing in 293 rows and destination name in 261; these were labelled `Unknown' instead of dropped, because distance and time were still valid. Four date columns were converted to date-time, and three columns that the model does not use (cut-off flags) were removed. No row had a zero or negative distance or time, or an end time before the start time. Since each trip is recorded as cumulative segments, rows were summarised to one row per leg, taking the final cumulative distance and time. This gave 26,368 legs. State and city were parsed from hub names. The ratio of actual time to planned road time (the delay factor) was capped between its 1st and 99th percentile, 0.91 and 12.1, to limit extreme values.
+
+\subsection{Drone-Eligible Delivery Legs}
+Drones suit short trips, so legs of 20 km or less were treated as drone-eligible. Table~\ref{tab:elig} shows how many legs fall under each distance.
+\begin{table}[!htbp]\centering\small
+\begin{tabular}{|l|c|c|c|c|}\hline
+\textbf{Leg distance} & all & $\le$30 km & $\le$20 km & $\le$10 km\\\hline
+\textbf{Legs} & 26,368 & 10,909 & 5,434 & 675\\\hline
+\end{tabular}
+\caption{Legs by distance in the cleaned Delhivery data.}\label{tab:elig}
+\end{table}
+The 5,434 eligible legs have a mean distance of 14.5 km (range 9.0--20.0 km). For these legs, the median road journey takes 41 minutes, against 17 minutes planned by the road engine. This 2.4 times delay is the business case in one number: roads are slow for short legs, and drones could save time if their airspace is managed well. It is not proof that drones will win, since drone energy and capacity limits apply.
+
+\begin{figure}[!htbp]\centering\includegraphics[width=0.9\textwidth]{../figures/fig_demand.pdf}
+\caption{Hourly demand profile and distance of drone-eligible legs.}\end{figure}
+
+An honest note on timing: in this logistics data, the busiest hours are 1 to 4 a.m., with hour 2 holding 11.4\% of legs. This reflects hub-to-hub night movement, not home delivery. The hourly shape is used to time requests in the simulation; a later step should compare it with day-time consumer delivery data.
+
+\subsection{Airports (D4)}
+The raw list has 7,698 rows. Filtering to country India and type airport, and dropping rows without coordinates or airline code, leaves 121 airports. A 5 km no-fly radius was added to each.
+
+\subsection{Cleaning Summary}
+\begin{table}[!htbp]\centering\small
+\begin{tabular}{|p{3cm}|p{3.4cm}|p{6.2cm}|}\hline
+\textbf{Dataset} & \textbf{Raw $\rightarrow$ clean} & \textbf{Main actions}\\\hline
+D1 drone flights & 209 $\rightarrow$ 194 flights & Energy by flight; 13 bad flights dropped; 2 outliers removed\\\hline
+D2 VTOL parameters & 75 $\rightarrow$ 75 rows & Duplicate check; kept for later\\\hline
+D3 Delhivery & 144,867 rows $\rightarrow$ 26,368 legs & Dates fixed; 554 missing names labelled; rows summed to legs; delay capped\\\hline
+D4 airports & 7,698 $\rightarrow$ 121 & Filtered to India with codes; 5 km zones added\\\hline
+\end{tabular}
+\caption{What was removed or changed in each dataset.}\label{tab:clean}
+\end{table}
+
+\section{Making the Data Ready to Simulate}
+\subsection{What ``Simulation-Ready'' Means}
+Cleaned data is not yet simulation input. The simulator needs a fixed map, hubs, controller sectors, lanes, no-fly zones and a list of delivery requests with times, loads and deadlines. This chapter turns the cleaned data into those inputs and checks them.
+
+\subsection{Service Area, Hubs and Controllers}
+The test city is a 20 km $\times$ 20 km square with four delivery hubs. The area is split into four equal sectors, each with its own controller that can hold up to 60 drones at once. A 300 m handover buffer runs along each internal border. The hub and sector positions are synthetic, because the Delhivery data has no coordinates. Figure~\ref{fig:grid} shows the layout.
+\begin{figure}[!htbp]\centering\includegraphics[width=0.5\textwidth]{../figures/fig_grid.pdf}
+\caption{Test city: four hubs, four controller sectors, three no-fly zones and the 200 delivery points of the small scenario.}\label{fig:grid}\end{figure}
+
+\subsection{Lanes and Altitude Layers}
+Five altitude layers (40, 60, 80, 100 and 120 m) are defined, each with four lane directions (east-west, west-east, north-south, south-north), giving 20 lanes. The 120 m top follows the green-zone ceiling in the Drone Rules \cite{dgca}. Horizontal separation is 50 m and vertical separation 20 m; both are parameters to test, not legal values.
+
+\subsection{No-Fly Zones}
+Three no-fly circles are placed in the test city, with 1.0 to 1.5 km radius: an airport stand-in at the centre, and a hospital stand-in and a school stand-in. They test the no-fly constraint. The Indian airport list (121 sites with 5 km buffers) is ready for a later map-based test.
+
+\subsection{Delivery Requests}
+Three request sets were built: small (200), medium (1,000) and large (3,000). Each request is made in this way:
+\begin{enumerate}
+\item A hub is picked at random.
+\item A distance is drawn from the real distribution of the 5,434 drone-eligible legs, then scaled by 0.5 to fit a 20 km city (4.5--10 km).
+\item A direction is drawn at random; points outside the map or inside a no-fly zone are redrawn.
+\item A release time is drawn from the real hourly demand profile.
+\item A payload of 0.25, 0.5 or 0.75 kg is picked, matching the tested range.
+\item Energy is estimated from the fitted model at 8 m/s and 80 m, and a deadline is set.
+\end{enumerate}
+The random seed is fixed (2026), so the same files can be rebuilt. Table~\ref{tab:sets} summarises the sets.
+\begin{table}[!htbp]\centering\small
+\begin{tabular}{|l|c|c|c|}\hline
+\textbf{Set} & \textbf{Requests} & \textbf{Mean distance (km)} & \textbf{Mean est. energy (Wh)}\\\hline
+Small & 200 & 6.8 & 361\\\hline
+Medium & 1,000 & 6.6 & 350\\\hline
+Large & 3,000 & 6.7 & 356\\\hline
+\end{tabular}
+\caption{Simulation request sets.}\label{tab:sets}
+\end{table}
+The energy estimates are an early warning for management: about 350 Wh for an average delivery is far above what a small quadcopter battery holds, since the tested flights used about 21 Wh on average. Battery size and a reserve rule are therefore the first things to test, and the VTOL data (D2) will help for longer legs. Legs of this length may need larger aircraft or shorter hub spacing.
+
+\subsection{Readiness Checks and a First Business Reading}
+Three further checks were run on the finished inputs. They are indicative only, since they use straight-line drone time and fitted coefficients, not a simulation.
+
+\textit{Drone time against road time.} For the 5,434 eligible legs, the median road journey takes 41 minutes. A drone flying the straight distance at 8 m/s would take a median 31 minutes, and at 12 m/s about 21 minutes. The drone would be faster than the actual road time on 78\% of legs at 8 m/s and 97\% at 12 m/s. Against the planned road time (median 17 minutes) the drone would not win at 8 m/s. The gain therefore comes from avoiding road delay, not from raw speed, and it holds only if drone traffic itself does not queue. This is the exact point the lane model must protect.
+\begin{figure}[!htbp]\centering\includegraphics[width=0.62\textwidth]{../figures/fig_time.pdf}
+\caption{Minutes per leg: actual road time and drone time at 8 m/s (eligible legs; road time capped at 150 min for display).}\end{figure}
+
+\textit{Energy at full leg length.} The median eligible leg is 14.8 km. At the fitted rate it needs about 790 Wh for a 0.5 kg parcel at 8 m/s and 80 m. This is the strongest warning in the data: legs of this length are beyond the small quadcopter that was tested. Either the drone must be larger or fixed-wing, or the hubs must sit closer to customers. The simulation therefore scales legs by 0.5, and the report treats hub spacing as a decision variable for management.
+
+\textit{Handover load and fleet load.} In the request sets, 62\% of small-set requests, 57\% of medium-set requests and 61\% of large-set requests start in one controller sector and end in another, so handover is the normal case, not a rare one. The busiest hour holds 26, 112 and 338 requests. Assuming a constant 8 m/s, the most drones airborne at one moment are 11, 32 and 90, against a combined controller capacity of 240. The per-sector peaks have not been checked yet and are part of the first simulation run.
+
+\subsection{Checks Performed}
+Each request file was checked by script: no missing values, every destination within the map, and no destination inside a no-fly zone. All three files passed. The configuration file records the speed, separation, layers, controllers, energy model, scaling and seed in one place, with the three limits listed in the file itself.
+
+\subsection{Files Delivered}
+\begin{table}[!htbp]\centering\small
+\begin{tabular}{|p{5.2cm}|p{7.6cm}|}\hline
+\textbf{File} & \textbf{Content}\\\hline
+drone\_flight\_energy\_summary.csv & One row per clean flight: energy, distance, wind, settings\\\hline
+energy\_model\_coefficients.json & Fitted energy model\\\hline
+delhivery\_legs\_clean.csv & 26,368 cleaned legs\\\hline
+demand\_hourly\_profile.csv & Share of demand by hour\\\hline
+india\_airports\_nofly\_zones.csv & 121 airports with 5 km buffers\\\hline
+requests\_small / medium / large.csv & 200 / 1,000 / 3,000 delivery requests\\\hline
+hubs, controller\_sectors, lane\_layers, no\_fly\_zones & Map and lane set-up\\\hline
+simulation\_config.json & All parameters and caveats\\\hline
+\end{tabular}
+\caption{Cleaned and simulation-ready files.}\label{tab:files}
+\end{table}
+
+\section{Methodology, Plan and Progress}
+\subsection{Research Design}
+The study has six stages: define the scenario; generate requests and fleet; build the 3D time-expanded graph; generate candidate routes; detect conflicts and optimise; compare against baselines. Stages 1 and 2 are now done as data. Stages 3 to 6 are the next work.
+
+\subsection{Baselines}
+Three simple policies will be built first. \textbf{A, Single corridor:} all drones use the shortest path at one height, first come first served. \textbf{B, Reactive avoidance:} shortest path until a conflict, then a fixed sideways or vertical move. \textbf{C, Static multi-lane:} pre-set lanes and layers that do not adapt to traffic. The proposed dynamic model is compared with all three on the same request sets.
+
+\subsection{Algorithm in Brief}
+The algorithm builds the feasible 3D graph, generates candidate routes, drops those that break payload, range, battery, no-fly or deadline rules, assigns routes, detects conflicts, creates alternatives (new lane, layer, speed or departure time), keeps the cheapest feasible one, and repeats until no conflicts remain or the case is declared infeasible. Randomness is used only to propose candidates; safety comes from checking the constraints. To keep the cost low, drones are first grouped by cell, lane and time window, and only drones in the same group are checked pairwise. Control has three layers: strategic (lane allocation), tactical (local conflict handling) and operational (speed and waypoints), with the controller sectors adding the handover step.
+
+\subsection{Experimental Factors and Measures}
+\begin{table}[!htbp]\centering\small
+\begin{tabular}{|p{4cm}|p{4cm}|p{4.5cm}|}\hline
+\textbf{Factor} & \textbf{Levels} & \textbf{Purpose}\\\hline
+Fleet size & 10 to 1,000+ drones & Scale and congestion\\\hline
+Corridors per direction & 1, 2, 4, 8 & Value of widening\\\hline
+Altitude layers & 1 to 5 & Value of height separation\\\hline
+Controllers & 1, 2, 4 & Value of handover design\\\hline
+Battery availability & 70\%, 85\%, 100\% & Energy sensitivity\\\hline
+No-fly density & 0\%, 5\%, 10\%, 20\% & Geography limits\\\hline
+Departure policy & together, staggered & Time separation\\\hline
+\end{tabular}
+\caption{Planned simulation factors.}
+\end{table}
+The measures are average delivery time, distance flown, extra distance caused by avoidance, energy per delivery, share of deliveries on time, conflicts found and unresolved, handover delay and failures, lane use, run time and infeasible requests. The key measure is the overhead from conflicts: $OH_D=(D_{opt}-D_{free})/D_{free}\times100$, with similar forms for time and energy.
+
+\subsection{Hypotheses}
+H1: Dynamic multi-lane allocation reduces conflict delay against a single corridor as the fleet grows. H2: It reduces detour distance against reactive avoidance. H3: Adding energy to the objective lowers battery use at a small cost in distance or time. H4: More corridors help at first, then the gain falls. H5: More no-fly area raises route length and energy and may lower the share of feasible deliveries. H6: More controllers lower congestion per sector, but handover failures rise if sector borders are crowded. None of these is claimed as proven.
+
+\subsection{Progress Status}
+\begin{table}[!htbp]\centering\small
+\begin{tabular}{|p{6cm}|p{3cm}|p{3.4cm}|}\hline
+\textbf{Work item} & \textbf{Status} & \textbf{Output}\\\hline
+Literature review (8 core papers + 7 more) & Done & Chapters 2--3\\\hline
+Model and handover design & Done & Chapter 4\\\hline
+Data search and source record & Done & Chapter 5\\\hline
+Data cleaning (4 datasets) & Done & Chapter 6\\\hline
+Energy model from flight data & Done & Chapter 6\\\hline
+Simulation inputs & Done & Chapter 7\\\hline
+Baselines and proposed algorithm in code & Next & Simulator\\\hline
+Experiments and analysis & Next & Results chapter\\\hline
+\end{tabular}
+\caption{Progress at the date of this report.}
+\end{table}
+
+\subsection{Validation Plan}
+Validation has three levels. Unit tests check that routes through no-fly zones are never chosen. Safety tests check that minimum separation holds in all simulated paths and that every handover is confirmed. Sensitivity tests vary the weights $\alpha$ to $\eta$ and the model coefficients to see if conclusions hold.
+
+\subsection{Governance, Security and Hybrid Delivery}
+The plan includes compliance checks, operator duties, training, privacy rules and auditable flight records \cite{kumb}, plus encrypted and authenticated control, secure firmware and fast isolation of a compromised drone \cite{chia}. The model is one part of a hybrid network: vans for bulk and heavy parcels, drones for urgent light parcels, fixed-wing VTOL for longer routes, and lockers or e-bikes where they fit \cite{alsh}. The overall path is Diagnose $\rightarrow$ Model $\rightarrow$ Generate $\rightarrow$ Optimise $\rightarrow$ Validate $\rightarrow$ Govern.
+
+\section{Discussion and Conclusion}
+\subsection{Research Gap and Contribution}
+Existing papers solve single pieces: routing with limits \cite{dudek}, air traffic with noise and fairness \cite{gao}, propulsion \cite{abd}, risk ranking \cite{kumb}, cyber loss \cite{chia}, healthcare readiness \cite{singh}, last-mile technologies \cite{alsh}, delivery points \cite{pour}. The gap is putting these together for a large fleet in shared airspace, with energy limits and a controller handover. A routing model may ignore energy, a battery model may ignore traffic, and a traffic model may ignore geography. This project focuses on fleet-level lane allocation under traffic, energy, geography and handover limits.
+
+\subsection{Why Random Movement Is Not Enough}
+The first idea was to add a random offset when drones conflict. That recognises that drones need space, but random motion cannot guarantee safety. It may add distance, enter a no-fly area, drain the battery or cause a second conflict. The project keeps the idea as a way to propose candidates, then picks the best one that passes every check.
+
+\subsection{Managerial Significance}
+For an MBA project the value is in the decisions it supports: how many drones a region can safely run, how much extra battery the congestion needs, how many altitude layers are worth their cost, how many controllers a service area needs, and when a parcel should go by van. The aim is reliable delivery performance within limits, not the largest number of drones in the sky. The data work adds a concrete starting point: on real logistics data, short legs are slow by road, and flight data shows energy rising with payload and height, so each lane and each parcel has a measurable cost.
+
+\subsection{Sustainability and Social Effects}
+Drone delivery may cut road congestion and some emissions for light parcels, but sustainability depends on conditions. More drones mean more noise, battery demand and infrastructure. Gao et al. stress fairness in who bears the noise \cite{gao}, and Kumbhani et al. stress public awareness and workforce training \cite{kumb}. Later versions should add social penalties to the model.
+
+\subsection{Limitations}
+\begin{enumerate}
+\item The routing model has not been tested on a live fleet or in simulation yet; no performance result is claimed.
+\item The Jaipur--Delhi case is a concept, not a real approved corridor.
+\item The energy model is fitted on short, light-load quadcopter flights; longer legs are an extrapolation, and the model needs recalibration for any specific aircraft.
+\item Hubs, sectors and city no-fly zones are synthetic; Delhivery has no coordinates.
+\item Delhivery demand peaks at night because it records hub-to-hub movement, so its hourly shape may not match consumer delivery.
+\item The 5 km airport buffer is an assumption, not a legal zone.
+\item The mirror copy of the Delhivery data has an unconfirmed licence, so the raw file is not republished.
+\item Noise and cybersecurity are modelled only at a concept level, and rules differ by country.
+\end{enumerate}
+
+\subsection{Future Work}
+Next steps are the simulator and baselines, the experiments of Chapter 8, real maps and Digital Sky zones, day-time consumer delivery data, weather-aware energy, VTOL calibration with data set D2, and later reinforcement learning, live air-traffic integration and hardware tests.
+
+\subsection{Conclusion}
+Last-mile delivery is a systemic problem in which cost, congestion, technology, energy, rules, security and trust interact. The literature shows no single technology fits everywhere. Drones suit light, urgent and hard-to-reach deliveries, but their scale is limited by battery, payload, weather, noise, airspace rules and public acceptance.
+
+This project's contribution is to treat shared airspace as a managed network: multiple lanes, altitude layers and time slots, with a safe handover between controllers. A conflict triggers controlled alternatives that are checked against separation, no-fly zones, battery, payload and deadlines. The cost combines distance, time, energy, congestion and optional noise.
+
+Since the first version, the project has moved from design to evidence. Four public data sources were found, documented and cleaned. A fitted energy model shows how payload, speed and height change the energy cost per kilometre. 5,434 short logistics legs were identified as drone-eligible. Three request sets of 200, 1,000 and 3,000 deliveries, with a map, lanes, controllers and no-fly zones, are ready to run. The limits of every data choice are stated.
+
+The next step is the simulation. If dynamic lane allocation lowers conflict overhead while staying within battery limits, the project will give a clear, measured basis for drone delivery planning. If it shows where drone delivery stops working, that is also useful: it marks where a mixed van-and-drone network should take over.
+
+
+\appendix
+\section{Data Dictionary}
+\subsection{Drone Flight Energy Summary}
+\begin{table}[!htbp]\centering\small
+\begin{tabular}{|p{3.6cm}|p{9.2cm}|}\hline
+\textbf{Column} & \textbf{Meaning}\\\hline
+flight & Flight number from the source dataset\\\hline
+duration\_s & Time from first to last sensor reading, seconds\\\hline
+samples & Number of sensor readings in the flight\\\hline
+energy\_wh & Battery energy used, from voltage $\times$ current over time, watt-hours\\\hline
+mean\_power\_w & Average electrical power, watts\\\hline
+path\_km & Ground distance flown, from the GPS track\\\hline
+max\_alt\_gain\_m & Highest minus lowest recorded height, metres\\\hline
+mean\_wind\_ms & Mean recorded wind speed, metres per second\\\hline
+speed, payload, altitude & Test settings: cruise speed (m/s), payload (g), cruise height (m)\\\hline
+energy\_wh\_per\_km & Energy per km flown; the main output used by the model\\\hline
+outlier & True if flagged by the three-IQR rule within its settings group\\\hline
+\end{tabular}
+\caption{Columns of drone\_flight\_energy\_summary.csv.}
+\end{table}
+\subsection{Delhivery Cleaned Legs}
+\begin{table}[!htbp]\centering\small
+\begin{tabular}{|p{4.2cm}|p{8.6cm}|}\hline
+\textbf{Column} & \textbf{Meaning}\\\hline
+trip\_uuid, source\_center, destination\_center & Trip and hub identifiers\\\hline
+route\_type & FTL (full truck load) or Carting\\\hline
+source\_state, dest\_state, source\_city, dest\_city & Parsed from hub names\\\hline
+od\_start\_time, od\_end\_time & Leg start and end\\\hline
+actual\_distance\_km & Final cumulative straight distance to destination\\\hline
+actual\_time\_min, osrm\_time\_min & Actual time and road-engine planned time, minutes\\\hline
+delay\_factor & Actual time divided by planned time, capped at 1st and 99th percentile\\\hline
+avg\_road\_speed\_kmh & Road distance divided by actual time\\\hline
+hour, dow & Start hour (0--23) and weekday (0 = Monday)\\\hline
+intra\_state & True if source and destination are in the same state\\\hline
+\end{tabular}
+\caption{Main columns of delhivery\_legs\_clean.csv.}
+\end{table}
+\subsection{Simulation Request Files}
+\begin{table}[!htbp]\centering\small
+\begin{tabular}{|p{4.2cm}|p{8.6cm}|}\hline
+\textbf{Column} & \textbf{Meaning}\\\hline
+request\_id & Unique id, such as small-00057\\\hline
+origin\_hub, ox\_km, oy\_km & Hub id and its map position\\\hline
+dx\_km, dy\_km & Delivery point on the 20 km $\times$ 20 km map\\\hline
+direct\_km & Straight distance from hub to delivery point\\\hline
+release\_time\_s, hour & Time the parcel is ready, seconds from midnight, and its hour\\\hline
+payload\_kg & Parcel weight: 0.25, 0.5 or 0.75\\\hline
+deadline\_min & Delivery window in minutes\\\hline
+est\_energy\_wh & Estimated energy from the fitted model (8 m/s, 80 m)\\\hline
+\end{tabular}
+\caption{Columns of the request files.}
+\end{table}
+
+\section{Reproducibility and Repository Structure}
+All work is kept as plain scripts and files so that anyone can repeat it. Five scripts run in order. Script 1 cleans the drone flights and fits the energy model. Script 2 cleans the Delhivery data. Script 3 prepares the airport no-fly list. Script 4 builds the simulation inputs. Script 5 draws the figures used in this report.
+
+\begin{table}[!htbp]\centering\small
+\begin{tabular}{|p{4.4cm}|p{8.4cm}|}\hline
+\textbf{Folder} & \textbf{Content}\\\hline
+data/raw & Downloaded source files (not republished where the licence is unclear)\\\hline
+data/clean & Cleaned tables, the energy model and cleaning logs\\\hline
+data/simulation & Map, lanes, controllers, no-fly zones, request sets and config\\\hline
+scripts & The five Python scripts\\\hline
+figures & Charts used in the report\\\hline
+report & LaTeX source and the PDF\\\hline
+\end{tabular}
+\caption{Project repository layout.}
+\end{table}
+Random choices use a fixed seed (2026), so the same request sets are rebuilt each time. Each cleaning script writes a log with counts of rows removed, which is the source of every figure in Chapter 6.
+
+\section{Worked Example: One Request}
+This example shows how a request is read in the simulation. Request small-00057 starts at hub H1 (5 km, 5 km) and goes to a point near the western edge of the map, a direct distance of 6.0 km. The parcel weighs 0.5 kg and is ready in the first hour of the day. At 8 m/s and 80 m height, the fitted model gives
+\[44.01-2.22\times 8+17.36\times 0.5+0.229\times 80 \approx 53.3\ \text{Wh/km},\]
+or about 320 Wh for the trip. Flight time at 8 m/s is about 12.6 minutes. Both the hub and the delivery point lie in controller sector C1, so no handover is needed. A request from H1 to a point east of 10 km would cross into sector C2 and need one. The simulator will pick a lane and altitude layer, check the route against the three no-fly zones, check separation against other drones on the same lane, and record the handover delay and the energy used. The same steps apply to every request in the three sets.
+
+\newpage
+\begin{thebibliography}{99}\small
+\bibitem{abd} Abdallah, A. M., Liu, C., \& Jia, B. (2026). A comprehensive review of UAV propulsion systems: From conventional engines to advanced hybrid energy management. \emph{Results in Engineering, 32}, 112631. https://doi.org/10.1016/j.rineng.2026.112631.
+\bibitem{alsh} Alshmlani, W., Alqadda, R., \& Khan, I. (2026). Recent innovations in last-mile delivery: Drones, autonomous vehicles, and beyond. \emph{Transportation Research Procedia, 96}, 860--867. https://doi.org/10.1016/j.trpro.2026.04.066.
+\bibitem{chia} Chiaradonna, S., Jevtić, P., \& Lanchier, N. (2025). Cyber risk loss distribution for various scale drone delivery systems. \emph{Risk Sciences, 1}, 100009. https://doi.org/10.1016/j.risk.2024.100009.
+\bibitem{dudek} Dudek, T., \& Kaśkosz, K. (2025). Optimizing drone logistics in complex urban industrial infrastructure. \emph{Transportation Research Part D, 140}, 104610. https://doi.org/10.1016/j.trd.2025.104610.
+\bibitem{gao} Gao, Z., Yu, Y., Wei, Q., Topcu, U., \& Clarke, J.-P. (2024). Noise-aware and equitable urban air traffic management: An optimization approach. \emph{Transportation Research Part C, 165}, 104740. https://doi.org/10.1016/j.trc.2024.104740.
+\bibitem{kumb} Kumbhani, C., Kant, R., \& Shankar, R. (2025). Prioritizing sustainable solutions to mitigate risks in drone-based last-mile delivery. \emph{Sustainable Futures, 9}, 100536. https://doi.org/10.1016/j.sftr.2025.100536.
+\bibitem{pour} Pourmohammadreza, N., Akbari Jokar, M. R., \& Van Woensel, T. (2025). Last-mile logistics with alternative delivery locations: A systematic literature review. \emph{Results in Engineering, 25}, 104085. https://doi.org/10.1016/j.rineng.2025.104085.
+\bibitem{singh} Singh, T., Sinjana, Y., \& Kapoor, A. P. (2026). Aerial innovations in healthcare: A systematic review of drone-based logistics and regulatory barriers. \emph{Sustainable Futures, 11}, 101758. https://doi.org/10.1016/j.sftr.2026.101758.
+\bibitem{yang} Yang, X., Ke, Y., Gao, Q., \& Gu, F. (2026). Sustainability assessment of unmanned aerial vehicles-based last-mile delivery: An integrated life cycle analysis. \emph{Environmental Impact Assessment Review, 120}, 108456. https://doi.org/10.1016/j.eiar.2026.108456.
+\bibitem{brown} Brown, J. R., \& Bushuev, M. A. (2024). Last mile delivery with drones: A carbon emissions comparison. \emph{International Journal of Sustainable Transportation, 18}(9), 791--802. https://doi.org/10.1080/15568318.2024.2407150.
+\bibitem{good} Goodchild, A., \& Toy, J. (2018). Delivery by drone: An evaluation of unmanned aerial vehicle technology in reducing CO2 emissions. \emph{Transportation Research Part D, 61}, 58--67. https://doi.org/10.1016/j.trd.2018.02.017.
+\bibitem{chu} Chu, J. C., Shui, C. S., \& Lin, K. H. (2024). Optimization of trucks and drones in tandem delivery network with drone trajectory planning. \emph{Computers \& Industrial Engineering, 189}, 110000. https://doi.org/10.1016/j.cie.2024.110000.
+\bibitem{kuo} Kuo, C.-H. (2024). UAV parcel delivery system with deep reinforcement learning based collision avoidance and route optimization. \emph{International Journal of Automation and Smart Technology}. https://doi.org/10.5875/p25fht10.
+\bibitem{faa} Federal Aviation Administration. (2026). Small Unmanned Aircraft Systems (UAS) Regulations (Part 107) and package-delivery guidance. U.S. Department of Transportation. https://www.faa.gov/newsroom/small-unmanned-aircraft-systems-uas-regulations-part-107.
+\bibitem{dgca} Directorate General of Civil Aviation. (2021). \emph{Drone Rules, 2021}. Government of India, Ministry of Civil Aviation / Digital Sky. https://digitalsky.dgca.gov.in/assets/files/dronerules.pdf.
+\bibitem{cmu1} Rodrigues, T. A., Patrikar, J., Choudhry, A., Feldgoise, J., Arcot, V., Gahlaut, A., Lau, S., Moon, B., Wagner, B., Matthews, H. S., Scherer, S., \& others. (2021). \emph{Data collected with package delivery quadcopter drone} [Data set]. Carnegie Mellon University, Kilthub. https://doi.org/10.1184/R1/12683453.v1 (CC BY 4.0).
+\bibitem{cmu2} Carnegie Mellon University. \emph{Data collected with package delivery VTOL drone} [Data set]. Kilthub. https://doi.org/10.1184/R1/21997787.v3 (CC BY 4.0).
+\bibitem{cmu3} Rodrigues, T. A., Patrikar, J., Choudhry, A., et al. (2021). In-flight positional and energy use data set of a DJI Matrice 100 quadcopter for small package delivery. \emph{Scientific Data}. https://www.nature.com/articles/s41597-021-00930-x.
+\bibitem{dlv} Delhivery trip data (2018). Published on Kaggle as ``Delhivery Data'' (nayanack/delhivery), https://www.kaggle.com/datasets/nayanack/delhivery; copy used from https://github.com/Ratnesh-181998/Delhivery-Logistics-Analysis-Dashboard.
+\bibitem{of} OpenFlights. \emph{Airport database}. https://openflights.org/data.html.
+\end{thebibliography}
+\end{document}
