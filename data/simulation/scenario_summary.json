@@ -1,0 +1,17 @@
+{
+  "small": {
+    "n": 200,
+    "mean_direct_km": 6.810150000000001,
+    "peak_hour": 2
+  },
+  "medium": {
+    "n": 1000,
+    "mean_direct_km": 6.557659,
+    "peak_hour": 2
+  },
+  "large": {
+    "n": 3000,
+    "mean_direct_km": 6.689303333333332,
+    "peak_hour": 2
+  }
+}
