@@ -1,0 +1,18 @@
+{
+  "drone_faster_share_8ms": 0.7767758557232242,
+  "median_drone_min_8ms": 30.855625000000003,
+  "drone_faster_share_12ms": 0.9712918660287081,
+  "median_drone_min_12ms": 20.57041666666667,
+  "median_road_actual_min": 41.0,
+  "median_road_planned_min": 17.0,
+  "median_energy_wh_eligible": 788.0556054468632,
+  "small_handover_share": 0.62,
+  "small_peak_concurrent": 11,
+  "small_busiest_hour_requests": 26,
+  "medium_handover_share": 0.568,
+  "medium_peak_concurrent": 32,
+  "medium_busiest_hour_requests": 112,
+  "large_handover_share": 0.607,
+  "large_peak_concurrent": 90,
+  "large_busiest_hour_requests": 338
+}
