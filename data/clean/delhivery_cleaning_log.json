@@ -1,0 +1,25 @@
+{
+  "raw_rows": 144867,
+  "raw_trips": 14817,
+  "rows_after_dedupe": 144867,
+  "missing_source_name": 293,
+  "missing_dest_name": 261,
+  "rows_dropped_invalid": 0,
+  "legs": 26368,
+  "legs_le_10km": 675,
+  "legs_le_20km": 5434,
+  "legs_le_30km": 10909,
+  "drone_eligible_legs_le20km": 5434,
+  "eligible_distance_km": {
+    "count": 5434.0,
+    "mean": 14.455,
+    "std": 3.263,
+    "min": 9.001,
+    "25%": 11.399,
+    "50%": 14.811,
+    "75%": 17.036,
+    "max": 20.0
+  },
+  "road_median_speed_kmh_eligible": 28.2147012987013,
+  "median_delay_factor_all": 2.0
+}
