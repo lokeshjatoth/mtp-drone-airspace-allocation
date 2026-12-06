@@ -1,0 +1,10 @@
+{
+  "target": "energy_wh_per_km",
+  "intercept": 44.01402442427589,
+  "speed_ms": -2.2249357272380395,
+  "payload_kg": 17.358715149110985,
+  "altitude_m": 0.2289329482063698,
+  "r2": 0.9002177155214592,
+  "n": 182,
+  "note": "Linear fit on route R1 flights; descriptive, for simulation input only"
+}
